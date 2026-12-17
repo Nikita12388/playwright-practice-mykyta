@@ -13,6 +13,7 @@ End-to-end UI tests for the [Practice Software Testing](https://practicesoftware
 - [Test reports](#test-reports)
 - [Project structure](#project-structure)
 - [Test cases](#test-cases)
+- [Page objects](#page-objects)
 - [Configuration](#configuration)
 - [GitHub Actions CI](#github-actions-ci)
 - [Troubleshooting](#troubleshooting)
@@ -82,8 +83,16 @@ The `playwright-report/` and `test-results/` folders are generated automatically
  
 ```text
 .
+├── pages/                   # Page objects
+│   ├── fragments/
+│   │   └── HeaderFragment.ts # Navigation bar shared by all pages
+│   ├── HomePage.ts
+│   ├── LoginPage.ts
+│   ├── AccountPage.ts
+│   └── ProductPage.ts
 ├── tests/
-│   └── login.spec.ts        # Login test
+│   ├── login.spec.ts        # Login test
+│   └── product.spec.ts      # Product details test
 ├── .github/
 │   └── workflows/
 │       └── playwright.yml   # GitHub Actions CI workflow
@@ -102,9 +111,10 @@ The `playwright-report/` and `test-results/` folders are generated automatically
  
 | Step | Action |
 |------|--------|
-| 1 | Open `https://practicesoftwaretesting.com/auth/login` |
-| 2 | Fill in the email and password of the demo customer account |
-| 3 | Click the **Login** button |
+| 1 | Open the home page `https://practicesoftwaretesting.com` |
+| 2 | Click **Sign in** in the header |
+| 3 | Fill in the email and password of the demo customer account |
+| 4 | Click the **Login** button |
  
 **Expected results:**
  
@@ -113,7 +123,33 @@ The `playwright-report/` and `test-results/` folders are generated automatically
 - The user name "Jane Doe" is displayed in the navigation bar.
  
 The credentials belong to the public demo account provided for this application and contain no real data.
+
+### Test 2: Verify user can view product details
+
+**File:** `tests/product.spec.ts`
+
+| Step | Action |
+|------|--------|
+| 1 | Open the home page `https://practicesoftwaretesting.com` |
+| 2 | Click the product **Combination Pliers** |
+
+**Expected results:**
+
+- The URL contains `https://practicesoftwaretesting.com/product`.
+- The product name is "Combination Pliers".
+- The product price is 14.15.
+- The **Add to Cart** button is visible.
+- The **Add to Favorites** button is visible.
  
+## Page objects
+
+Tests do not use locators directly. Each page of the site has a class in `pages/` with its locators and actions:
+
+- `HomePage`, `LoginPage`, `AccountPage`, `ProductPage`: page objects that tests create.
+- `HeaderFragment`: the navigation bar that every page has. Tests do not create it: each page object creates it, and tests reach it through `somePage.header`.
+
+Locators use `getByTestId`. The site marks elements with the `data-test` attribute, so `playwright.config.ts` sets `testIdAttribute: 'data-test'`.
+
 ## Configuration
  
 The main settings live in `playwright.config.ts`:
@@ -174,7 +210,6 @@ Do not push directly to `main`.
 Ideas for the next iterations:
  
 - add tests for registration, product search and the shopping cart;
-- introduce the Page Object pattern;
 - move test data out of the tests;
 - run the tests automatically with GitHub Actions.
  

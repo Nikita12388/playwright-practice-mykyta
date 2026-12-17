@@ -18,6 +18,9 @@ export default defineConfig({
     // Base URL for actions such as `await page.goto('/auth/login')`.
     baseURL: 'https://practicesoftwaretesting.com',
 
+    // The site marks elements with `data-test` (not the default `data-testid`), used by `page.getByTestId()`.
+    testIdAttribute: 'data-test',
+
     // Collect a trace only when retrying a failed test.
     trace: 'on-first-retry',
   },
