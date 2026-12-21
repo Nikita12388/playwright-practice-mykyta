@@ -1,13 +1,18 @@
 import { test, expect } from '@playwright/test';
+import { HomePage } from '../pages/HomePage';
+import { LoginPage } from '../pages/LoginPage';
+import { AccountPage } from '../pages/AccountPage';
 
 test('Verify login with valid credentials', async ({ page }) => {
-  await page.goto('/auth/login');
+  const homePage = new HomePage(page);
+  const loginPage = new LoginPage(page);
+  const accountPage = new AccountPage(page);
 
-  await page.getByLabel('Email address').fill('customer@practicesoftwaretesting.com');
-  await page.getByPlaceholder('Your password').fill('welcome01');
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await homePage.open();
+  await homePage.header.clickSignIn();
+  await loginPage.login('customer@practicesoftwaretesting.com', 'welcome01');
 
-  await expect(page).toHaveURL('/account');
-  await expect(page.getByRole('heading', { name: 'My account', level: 1 })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Jane Doe' })).toBeVisible();
+  await expect(page).toHaveURL(accountPage.url);
+  await expect(accountPage.pageTitle).toHaveText('My account');
+  await expect(accountPage.header.userMenu).toContainText('Jane Doe');
 });
