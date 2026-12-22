@@ -14,7 +14,9 @@ test('Log in and save the session', async ({ page }) => {
 
   // Make sure the login worked before saving, otherwise we would save an empty session.
   await expect(page).toHaveURL(accountPage.url);
-  await expect(accountPage.header.userMenu).toContainText('Jane Doe');
+  // The user name is loaded by a separate request after login, which can be slow on CI (GitHub Actions),
+  // so this check waits up to 15 seconds instead of the default 5.
+  await expect(accountPage.header.userMenu).toContainText('Jane Doe', { timeout: 15_000 });
 
   await page.context().storageState({ path: 'playwright/.auth/user.json' });
 });
