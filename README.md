@@ -14,6 +14,7 @@ End-to-end UI tests for the [Practice Software Testing](https://practicesoftware
 - [Project structure](#project-structure)
 - [Test cases](#test-cases)
 - [Page objects](#page-objects)
+- [Authentication](#authentication)
 - [Configuration](#configuration)
 - [GitHub Actions CI](#github-actions-ci)
 - [Troubleshooting](#troubleshooting)
@@ -89,10 +90,17 @@ The `playwright-report/` and `test-results/` folders are generated automatically
 │   ├── HomePage.ts
 │   ├── LoginPage.ts
 │   ├── AccountPage.ts
-│   └── ProductPage.ts
+│   ├── ProductPage.ts
+│   └── CheckoutPage.ts
+├── test-data/
+│   └── categories.ts        # Enums with product categories: HandTools, PowerTools, Other
 ├── tests/
-│   ├── login.spec.ts        # Login test
-│   └── product.spec.ts      # Product details test
+│   ├── auth.login.spec.ts   # Logs in once and saves the session
+│   ├── cart.spec.ts         # Add to cart test
+│   ├── filter.spec.ts       # Filter products by category
+│   ├── login.spec.ts        # Account page test (uses the saved session)
+│   ├── product.spec.ts      # Product details test
+│   └── sorting.spec.ts      # Sorting by name and by price, parameterized
 ├── .github/
 │   └── workflows/
 │       └── playwright.yml   # GitHub Actions CI workflow
@@ -105,24 +113,32 @@ The `playwright-report/` and `test-results/` folders are generated automatically
  
 ## Test cases
  
-### Test 1: Verify login with valid credentials
- 
-**File:** `tests/login.spec.ts`
- 
+### Setup: Log in and save the session
+
+**File:** `tests/auth.login.spec.ts` (project `auth`, runs before all other tests)
+
 | Step | Action |
 |------|--------|
-| 1 | Open the home page `https://practicesoftwaretesting.com` |
-| 2 | Click **Sign in** in the header |
-| 3 | Fill in the email and password of the demo customer account |
-| 4 | Click the **Login** button |
- 
+| 1 | Open `https://practicesoftwaretesting.com/auth/login` |
+| 2 | Fill in the email and password of the demo customer account and click **Login** |
+| 3 | Check that the URL is `/account` and "Jane Doe" is shown in the header |
+| 4 | Save the session to `playwright/.auth/user.json` |
+
+The credentials belong to the public demo account provided for this application and contain no real data.
+
+### Test 1: Verify logged-in user can open the account page
+
+**File:** `tests/login.spec.ts` (uses the saved session: `test.use({ storageState: 'playwright/.auth/user.json' })`)
+
+| Step | Action |
+|------|--------|
+| 1 | Open `https://practicesoftwaretesting.com/account` |
+
 **Expected results:**
- 
+
 - The URL is `https://practicesoftwaretesting.com/account`.
 - The page title is "My account".
 - The user name "Jane Doe" is displayed in the navigation bar.
- 
-The credentials belong to the public demo account provided for this application and contain no real data.
 
 ### Test 2: Verify user can view product details
 
@@ -140,15 +156,83 @@ The credentials belong to the public demo account provided for this application 
 - The product price is 14.15.
 - The **Add to Cart** button is visible.
 - The **Add to Favorites** button is visible.
+
+### Test 3: Verify user can add product to cart
+
+**File:** `tests/cart.spec.ts`
+
+| Step | Action |
+|------|--------|
+| 1 | Open the home page `https://practicesoftwaretesting.com` |
+| 2 | Click the product **Slip Joint Pliers** |
+| 3 | Click **Add to cart** |
+| 4 | Click the cart icon in the header |
+
+**Expected results:**
+
+- After step 2: the URL contains `/product`, the product name is "Slip Joint Pliers", the price is 9.17.
+- After step 3: the alert "Product added to shopping cart." is shown and disappears within 8 seconds; the cart icon shows 1.
+- After step 4: the URL is `https://practicesoftwaretesting.com/checkout`, the cart has 1 product, "Slip Joint Pliers", and the **Proceed to checkout** button is visible.
+
+### Tests 4 and 5: Verify user can perform sorting by name (ascending and descending)
+
+**File:** `tests/sorting.spec.ts` (one [parameterized](https://playwright.dev/docs/test-parameterize) test that runs once for each sort option)
+
+| Step | Action |
+|------|--------|
+| 1 | Open the home page `https://practicesoftwaretesting.com` |
+| 2 | Select **Name (A - Z)** or **Name (Z - A)** in the sort dropdown |
+
+**Expected results:**
+
+- All displayed product names are sorted A to Z (ascending) or Z to A (descending).
+
+### Tests 6 and 7: Verify user can perform sorting by price (ascending and descending)
+
+**File:** `tests/sorting.spec.ts` (parameterized, like tests 4 and 5)
+
+| Step | Action |
+|------|--------|
+| 1 | Open the home page `https://practicesoftwaretesting.com` |
+| 2 | Select **Price (Low - High)** or **Price (High - Low)** in the sort dropdown |
+
+**Expected results:**
+
+- All displayed product prices are sorted from low to high (ascending) or from high to low (descending).
+
+### Test 8: Verify user can filter products by category
+
+**File:** `tests/filter.spec.ts`
+
+| Step | Action |
+|------|--------|
+| 1 | Open the home page `https://practicesoftwaretesting.com` |
+| 2 | Select **Sander** in the category list |
+
+**Expected results:**
+
+- At least one product is displayed, and every displayed product has "Sander" in its name.
+
+Categories are stored as enums in `test-data/categories.ts`: `HandTools`, `PowerTools` and `Other`, one enum per category group on the site.
  
 ## Page objects
 
 Tests do not use locators directly. Each page of the site has a class in `pages/` with its locators and actions:
 
-- `HomePage`, `LoginPage`, `AccountPage`, `ProductPage`: page objects that tests create.
+- `HomePage`, `LoginPage`, `AccountPage`, `ProductPage`, `CheckoutPage`: page objects that tests create.
 - `HeaderFragment`: the navigation bar that every page has. Tests do not create it: each page object creates it, and tests reach it through `somePage.header`.
 
 Locators use `getByTestId`. The site marks elements with the `data-test` attribute, so `playwright.config.ts` sets `testIdAttribute: 'data-test'`.
+
+## Authentication
+
+Logging in through the UI in every test is slow, so the project logs in only once:
+
+1. The `auth` project runs `tests/auth.login.spec.ts`. It logs in and saves the session (cookies and localStorage) to `playwright/.auth/user.json`.
+2. The `chromium`, `firefox` and `webkit` projects have `dependencies: ['auth']`, so they start only after `auth` has passed.
+3. A test that needs a logged-in user adds `test.use({ storageState: 'playwright/.auth/user.json' })` and starts already logged in.
+
+The session file is in `.gitignore` and is created again on every run.
 
 ## Configuration
  

@@ -7,14 +7,24 @@ export class HeaderFragment {
   readonly signInLink: Locator;
   // Button with the logged-in user's name (for example, "Jane Doe"). Visible only after login.
   readonly userMenu: Locator;
+  // Cart icon. Visible only when the cart is not empty.
+  readonly cartLink: Locator;
+  // Number of products on the cart icon.
+  readonly cartQuantity: Locator;
 
   constructor(page: Page) {
     this.homeLink = page.getByTestId('nav-home');
     this.signInLink = page.getByTestId('nav-sign-in');
     this.userMenu = page.getByTestId('nav-menu');
+    this.cartLink = page.getByTestId('nav-cart');
+    this.cartQuantity = page.getByTestId('cart-quantity');
   }
 
   async clickSignIn(): Promise<void> {
     await this.signInLink.click();
+  }
+
+  async clickCart(): Promise<void> {
+    await this.cartLink.click();
   }
 }
