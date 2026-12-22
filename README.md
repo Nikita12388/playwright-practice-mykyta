@@ -250,7 +250,7 @@ See the [Playwright configuration docs](https://playwright.dev/docs/test-configu
 The `.github/workflows/playwright.yml` workflow runs automatically on pushes and pull requests:
 
 1. checks out the repository;
-2. installs Node.js 20 and npm dependencies;
+2. installs Node.js 22 and npm dependencies;
 3. installs Playwright browsers and system dependencies;
 4. runs the tests on Ubuntu;
 5. uploads the HTML report as a build artifact.
