@@ -27,19 +27,35 @@ export default defineConfig({
 
   // Configure desktop browser projects.
   projects: [
+    // Logs in once and saves the session to playwright/.auth/user.json.
+    // Runs only auth.login.spec.ts, before the browser projects below.
+    {
+      name: 'auth',
+      testMatch: /auth\.login\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+
+    // Each browser project waits for 'auth' to finish (dependencies)
+    // and does not run auth.login.spec.ts again (testIgnore).
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      dependencies: ['auth'],
+      testIgnore: /auth\.login\.spec\.ts/,
     },
 
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      dependencies: ['auth'],
+      testIgnore: /auth\.login\.spec\.ts/,
     },
 
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
+      dependencies: ['auth'],
+      testIgnore: /auth\.login\.spec\.ts/,
     },
 
     /* Test against mobile viewports. */
