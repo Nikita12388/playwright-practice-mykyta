@@ -1,17 +1,12 @@
-import { test, expect } from '@playwright/test';
-import { HomePage } from '../pages/HomePage';
-import { ProductPage } from '../pages/ProductPage';
+import { test, expect } from '../fixtures/fixtures';
 
-test('Verify user can view product details', async ({ page }) => {
-  const homePage = new HomePage(page);
-  const productPage = new ProductPage(page);
+test('Verify user can view product details', async ({ app }) => {
+  await app.homePage.open();
+  await app.homePage.clickProduct('Combination Pliers');
 
-  await homePage.open();
-  await homePage.clickProduct('Combination Pliers');
-
-  await expect(page).toHaveURL(productPage.urlPattern);
-  await expect(productPage.productName).toHaveText('Combination Pliers');
-  await expect(productPage.unitPrice).toHaveText('14.15');
-  await expect(productPage.addToCartButton).toBeVisible();
-  await expect(productPage.addToFavoritesButton).toBeVisible();
+  await expect(app.page).toHaveURL(app.productPage.urlPattern);
+  await expect(app.productPage.productName).toHaveText('Combination Pliers');
+  await expect(app.productPage.unitPrice).toHaveText('14.15');
+  await expect(app.productPage.addToCartButton).toBeVisible();
+  await expect(app.productPage.addToFavoritesButton).toBeVisible();
 });

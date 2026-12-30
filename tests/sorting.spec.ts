@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test';
-import { HomePage } from '../pages/HomePage';
+import { test, expect } from '../fixtures/fixtures';
 
 // Test data: one item = one test. Each test below is created once for each item.
 // `compare` says in which order two values must go.
@@ -31,16 +30,14 @@ const priceSortingCases = [
 ];
 
 for (const { option, order, compare } of nameSortingCases) {
-  test(`Verify user can perform sorting by name (${order})`, async ({ page }) => {
-    const homePage = new HomePage(page);
-
-    await homePage.open();
-    await homePage.sortBy(option);
+  test(`Verify user can perform sorting by name (${order})`, async ({ app }) => {
+    await app.homePage.open();
+    await app.homePage.sortBy(option);
 
     // Make sure products are shown: an empty list would pass the sorting check below.
-    await expect(homePage.productNames).not.toHaveCount(0);
+    await expect(app.homePage.productNames).not.toHaveCount(0);
 
-    const actualNames = await homePage.getProductNames();
+    const actualNames = await app.homePage.getProductNames();
     // Sort a copy of the names ourselves and compare it with the order on the page.
     const expectedNames = [...actualNames].sort(compare);
 
@@ -49,16 +46,14 @@ for (const { option, order, compare } of nameSortingCases) {
 }
 
 for (const { option, order, compare } of priceSortingCases) {
-  test(`Verify user can perform sorting by price (${order})`, async ({ page }) => {
-    const homePage = new HomePage(page);
-
-    await homePage.open();
-    await homePage.sortBy(option);
+  test(`Verify user can perform sorting by price (${order})`, async ({ app }) => {
+    await app.homePage.open();
+    await app.homePage.sortBy(option);
 
     // Make sure products are shown: an empty list would pass the sorting check below.
-    await expect(homePage.productPrices).not.toHaveCount(0);
+    await expect(app.homePage.productPrices).not.toHaveCount(0);
 
-    const actualPrices = await homePage.getProductPrices();
+    const actualPrices = await app.homePage.getProductPrices();
     // Every price must be read as a real number (not NaN), otherwise the comparison below means nothing.
     expect(actualPrices.every((price) => !Number.isNaN(price))).toBe(true);
     // Sort a copy of the prices ourselves and compare it with the order on the page.
