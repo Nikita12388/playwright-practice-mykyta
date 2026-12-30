@@ -14,6 +14,7 @@ End-to-end UI tests for the [Practice Software Testing](https://practicesoftware
 - [Project structure](#project-structure)
 - [Test cases](#test-cases)
 - [Page objects](#page-objects)
+- [Fixtures](#fixtures)
 - [Authentication](#authentication)
 - [Configuration](#configuration)
 - [GitHub Actions CI](#github-actions-ci)
@@ -84,19 +85,30 @@ The `playwright-report/` and `test-results/` folders are generated automatically
  
 ```text
 .
+├── fixtures/
+│   └── fixtures.ts          # Custom `test` with the `app` and `loggedInApp` fixtures
 ├── pages/                   # Page objects
 │   ├── fragments/
 │   │   └── HeaderFragment.ts # Navigation bar shared by all pages
+│   ├── App.ts               # Creates all page objects; tests get it from the `app` fixture
 │   ├── HomePage.ts
 │   ├── LoginPage.ts
 │   ├── AccountPage.ts
 │   ├── ProductPage.ts
-│   └── CheckoutPage.ts
+│   ├── CartPage.ts          # Checkout step 1: cart
+│   ├── CheckoutSignInPage.ts # Checkout step 2: sign in
+│   ├── BillingAddressPage.ts # Checkout step 3: billing address
+│   └── PaymentPage.ts       # Checkout step 4: payment
 ├── test-data/
-│   └── categories.ts        # Enums with product categories: HandTools, PowerTools, Other
+│   ├── categories.ts        # Enums with product categories: HandTools, PowerTools, Other
+│   ├── checkout.ts          # Billing address and credit card data
+│   └── users.ts             # Demo customer credentials
+├── utils/
+│   └── date.ts              # Card expiration date helper
 ├── tests/
 │   ├── auth.login.spec.ts   # Logs in once and saves the session
 │   ├── cart.spec.ts         # Add to cart test
+│   ├── checkout.spec.ts     # Buy a product as a logged-in user (uses `loggedInApp`)
 │   ├── filter.spec.ts       # Filter products by category
 │   ├── login.spec.ts        # Account page test (uses the saved session)
 │   ├── product.spec.ts      # Product details test
@@ -214,15 +226,54 @@ The credentials belong to the public demo account provided for this application 
 - At least one product is displayed, and every displayed product has "Sander" in its name.
 
 Categories are stored as enums in `test-data/categories.ts`: `HandTools`, `PowerTools` and `Other`, one enum per category group on the site.
- 
+
+### Test 9: Verify logged-in user can buy a product with a credit card
+
+**File:** `tests/checkout.spec.ts` (uses the `loggedInApp` fixture)
+
+| Step | Action |
+|------|--------|
+| 1 | Start already logged in (the `loggedInApp` fixture loads the saved session, no UI login) |
+| 2 | Open the home page, remember the name and price of the first product, add it to the cart |
+| 3 | Open the cart |
+| 4 | Click **Proceed to checkout** |
+| 5 | Click **Proceed to checkout** on the sign in step |
+| 6 | Fill in the empty billing address fields: country, postcode, house number, state |
+| 7 | Select **Credit Card**, enter card number `1111-1111-1111-1111`, expiration date (today + 3 months, `MM/YYYY`), CVV `111` and card holder name, click **Confirm** |
+
+**Expected results:**
+
+- After step 3: the product name, price and total in the cart match the added product.
+- After step 4: the user is already logged in: the message "you are already logged in" is shown and there is no login form.
+- After step 7: the message "Payment was successful" is shown.
+
 ## Page objects
 
 Tests do not use locators directly. Each page of the site has a class in `pages/` with its locators and actions:
 
-- `HomePage`, `LoginPage`, `AccountPage`, `ProductPage`, `CheckoutPage`: page objects that tests create.
-- `HeaderFragment`: the navigation bar that every page has. Tests do not create it: each page object creates it, and tests reach it through `somePage.header`.
+- `HomePage`, `LoginPage`, `AccountPage`, `ProductPage`: pages of the site.
+- `CartPage`, `CheckoutSignInPage`, `BillingAddressPage`, `PaymentPage`: the four steps of checkout. They all have the same URL (`/checkout`), but different content.
+- `HeaderFragment`: the navigation bar that every page has. Each page object creates it, and tests reach it through `somePage.header`.
+- `App`: creates all page objects at once and gives access to them: `app.homePage`, `app.cartPage` and so on.
 
 Locators use `getByTestId`. The site marks elements with the `data-test` attribute, so `playwright.config.ts` sets `testIdAttribute: 'data-test'`.
+
+## Fixtures
+
+Tests import `test` and `expect` from `fixtures/fixtures.ts`, not from `@playwright/test`. This `test` has two extra fixtures:
+
+| Fixture | What it gives the test |
+|---------|------------------------|
+| `app` | an `App` object with all page objects, for a guest user |
+| `loggedInApp` | the same page objects, but in a new browser context created from the saved session `playwright/.auth/user.json`. No UI login |
+
+```ts
+import { test, expect } from '../fixtures/fixtures';
+
+test('Example', async ({ app }) => {
+  await app.homePage.open();
+});
+```
 
 ## Authentication
 
@@ -230,7 +281,7 @@ Logging in through the UI in every test is slow, so the project logs in only onc
 
 1. The `auth` project runs `tests/auth.login.spec.ts`. It logs in and saves the session (cookies and localStorage) to `playwright/.auth/user.json`.
 2. The `chromium`, `firefox` and `webkit` projects have `dependencies: ['auth']`, so they start only after `auth` has passed.
-3. A test that needs a logged-in user adds `test.use({ storageState: 'playwright/.auth/user.json' })` and starts already logged in.
+3. A test that needs a logged-in user either adds `test.use({ storageState: authFile })` or uses the `loggedInApp` fixture. `storageState` is **not** set in `playwright.config.ts`, otherwise every test (also guest tests) would start logged in.
 
 The session file is in `.gitignore` and is created again on every run.
 
@@ -293,9 +344,8 @@ Do not push directly to `main`.
  
 Ideas for the next iterations:
  
-- add tests for registration, product search and the shopping cart;
-- move test data out of the tests;
-- run the tests automatically with GitHub Actions.
+- add tests for registration and product search;
+- move the remaining test data (product names, prices) out of the tests.
  
 ## Author
  

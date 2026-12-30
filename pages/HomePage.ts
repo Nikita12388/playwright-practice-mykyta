@@ -45,6 +45,18 @@ export class HomePage {
     await this.sortingCompleted.waitFor();
   }
 
+  // Returns the name and price of the first product in the list, for example
+  // { name: "Combination Pliers", price: "$14.15" }. The price is kept as text, as the cart shows it.
+  async getFirstProduct(): Promise<{ name: string; price: string }> {
+    const name = (await this.productNames.first().textContent()) ?? '';
+    const price = (await this.productPrices.first().textContent()) ?? '';
+    return { name: name.trim(), price: price.trim() };
+  }
+
+  async clickFirstProduct(): Promise<void> {
+    await this.productNames.first().click();
+  }
+
   // Ticks a category checkbox in the filter list, for example PowerTools.Sander,
   // and waits until the product list is reloaded with this filter.
   // The checkbox is found by its label: its data-test contains a generated id, not the name.
